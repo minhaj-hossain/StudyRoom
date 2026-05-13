@@ -1,26 +1,69 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0F0F1A;
+  --foreground: #e4e1e9;
+  
+  --primary: #00F5FF; /* Cyan */
+  --secondary: #FF1493; /* Pink */
+  --accent: #CCFF00; /* Lime */
+  
+  --surface: #1a1a2e;
+  --surface-hover: #252545;
+  
+  --font-space-grotesk: 'Space Grotesk', sans-serif;
+  --font-manrope: 'Manrope', sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  body {
+    @apply bg-[var(--background)] text-[var(--foreground)] min-h-screen selection:bg-[var(--primary)] selection:text-[var(--background)];
+    font-family: var(--font-manrope);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-space-grotesk);
+    @apply tracking-tight;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl transition-all duration-300;
+  }
+  
+  .glass-card-hover {
+    @apply hover:bg-white/10 hover:border-white/20 hover:shadow-2xl hover:shadow-cyan-500/10;
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 bg-[var(--primary)] text-[var(--background)] font-bold rounded-xl transition-all hover:scale-105 active:scale-95 shadow-lg shadow-cyan-500/20;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 bg-[var(--secondary)] text-white font-bold rounded-xl transition-all hover:scale-105 active:scale-95 shadow-lg shadow-pink-500/20;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all;
+  }
+}
+
+/* Custom Utilities */
+.text-glow-cyan {
+  text-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+}
+
+.text-glow-pink {
+  text-shadow: 0 0 10px rgba(255, 20, 147, 0.5);
+}
+
+.text-glow-lime {
+  text-shadow: 0 0 10px rgba(204, 255, 0, 0.5);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }

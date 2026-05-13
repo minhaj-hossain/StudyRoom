@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, User, Tag, HelpCircle, ChevronRight, Menu } from 'lucide-react';
+import { User, Tag, ArrowLeft, Languages, Info, Sparkles, BookOpen } from 'lucide-react';
 
 export const revalidate = 3600;
 
@@ -19,143 +19,188 @@ export async function generateStaticParams() {
   })) || [];
 }
 
-export default async function LessonPage({ params }: { params: { classSlug: string, subjectSlug: string, unitSlug: string, lessonSlug: string } }) {
+export default async function LessonPage({ params }: { params: Promise<{ classSlug: string, subjectSlug: string, unitSlug: string, lessonSlug: string }> }) {
+  const { classSlug, subjectSlug, unitSlug, lessonSlug } = await params;
   const { data: lesson } = await supabase
     .from('lessons')
     .select('*, units!inner(*, subjects!inner(*, classes!inner(*)))')
-    .eq('slug', params.lessonSlug)
-    .eq('units.slug', params.unitSlug)
-    .eq('units.subjects.slug', params.subjectSlug)
+    .eq('slug', lessonSlug)
+    .eq('units.slug', unitSlug)
+    .eq('units.subjects.slug', subjectSlug)
     .single();
 
   if (!lesson) notFound();
 
-  const { data: allUnits } = await supabase
-    .from('units')
-    .select('*, lessons(*)')
-    .eq('subject_id', lesson.units.subject_id)
-    .order('order_num', { ascending: true });
-
   return (
-    <div className="min-h-screen bg-[#0F0F1A] text-white flex">
-      {/* Sidebar - Desktop */}
-      <aside className="hidden lg:flex flex-col w-80 border-r border-white/5 bg-white/[0.02] h-screen sticky top-0 overflow-y-auto scrollbar-hide p-6 space-y-8">
-        <div>
-          <Link href={`/class/${params.classSlug}/${params.subjectSlug}`} className="text-xs opacity-50 hover:opacity-100 flex items-center gap-1 mb-4">
-            <ChevronRight size={14} className="rotate-180" /> Back to Subject
-          </Link>
-          <h2 className="text-xl font-bold text-glow-cyan leading-tight">{lesson.units.subjects.name}</h2>
-          <p className="text-[10px] uppercase tracking-widest opacity-30 mt-1">{lesson.units.subjects.classes.name}</p>
+    <div className="max-w-5xl mx-auto space-y-10 pb-20">
+      {/* Top Navigation Bar */}
+      <div className="flex items-center justify-between bg-bg-surface/50 backdrop-blur-xl border border-border-token rounded-2xl px-6 py-4 sticky top-4 z-50">
+        <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-text-muted">
+           <span>{lesson.units.subjects.classes.name}</span>
+           <span className="text-border-token">/</span>
+           <span>Unit {lesson.units.order_num}</span>
+           <span className="text-border-token">/</span>
+           <span className="text-cyan">{lesson.title}</span>
         </div>
-
-        <div className="space-y-6">
-          {allUnits?.map(u => (
-            <div key={u.id} className="space-y-2">
-              <h3 className="text-xs font-bold opacity-30 uppercase tracking-tighter">{u.title}</h3>
-              <div className="space-y-1">
-                {u.lessons?.map((l: any) => (
-                  <Link 
-                    key={l.id} 
-                    href={l.status === 'draft' ? '#' : `/class/${params.classSlug}/${params.subjectSlug}/${u.slug}/${l.slug}`}
-                    className={`block px-3 py-2 rounded-lg text-sm transition-all ${l.slug === params.lessonSlug ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'hover:bg-white/5 opacity-70'} ${l.status === 'draft' && 'opacity-30 cursor-not-allowed'}`}
-                  >
-                    {l.title}
-                    {l.status === 'draft' && <span className="ml-2 text-[8px] bg-white/10 px-1 rounded">Soon</span>}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div className="hidden md:flex items-center gap-3 bg-bg-card border border-border-token rounded-full px-4 py-1.5 text-[10px] font-bold text-text-muted">
+           <div className="w-1.5 h-1.5 rounded-full bg-pink animate-pulse"></div>
+           শব্দে HOVER করো → MEANING দেখো
         </div>
-      </aside>
+      </div>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-5xl mx-auto px-4 lg:px-12 py-12 lg:py-20 space-y-16">
-        {/* Mobile Header */}
-        <div className="lg:hidden flex justify-between items-center mb-8 border-b border-white/10 pb-4">
-           <span className="font-bold text-cyan-400">StudyRoom</span>
-           <button className="p-2 bg-white/5 rounded-lg"><Menu size={20}/></button>
-        </div>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden pt-10 pb-6">
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-cyan/10 blur-[120px] rounded-full"></div>
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-pink/10 blur-[100px] rounded-full"></div>
 
-        {/* Hero Section */}
-        <header className="space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-500/10 border border-cyan-500/20 rounded-full text-[10px] uppercase tracking-widest text-cyan-400">
-            <BookOpen size={12}/> Lesson Content
+        <div className="relative space-y-6">
+          <div className="flex items-center gap-3">
+             <div className="h-px w-8 bg-pink"></div>
+             <span className="text-xs font-black uppercase tracking-[0.2em] text-pink">Unit {lesson.units.order_num} · Lesson {lesson.order_num || 1}</span>
           </div>
-          <h1 className="text-4xl lg:text-6xl font-bold leading-tight">{lesson.title}</h1>
           
-          <div className="flex flex-wrap gap-6 items-center text-sm opacity-60">
-            <div className="flex items-center gap-2">
-              <User size={16} className="text-pink-500"/>
-              <span>By {lesson.author || 'Anonymous'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Tag size={16} className="text-lime-400"/>
-              <div className="flex gap-2">
-                {lesson.concept_tags?.map((tag: string) => (
-                  <span key={tag} className="px-2 py-0.5 bg-white/5 rounded border border-white/5">#{tag}</span>
-                ))}
+          <h1 className="text-5xl md:text-7xl font-bold tracking-tighter bg-gradient-to-r from-white via-cyan to-pink bg-clip-text text-transparent">
+            {lesson.title}
+          </h1>
+
+          <div className="flex items-center gap-4 text-sm font-medium text-text-secondary">
+             <span>by <em className="text-lime not-italic font-bold">{lesson.author || 'MJ Academy'}</em></span>
+             <span className="text-border-token">|</span>
+             <span>Bangladeshi Literature</span>
+          </div>
+
+          <div className="card-premium border-cyan/20 bg-cyan-soft/5 border-l-4 border-l-cyan py-6 px-8 max-w-3xl">
+            <p className="text-lg text-text-secondary leading-relaxed italic">
+              {lesson.intro_text}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Concept Tags */}
+      <div className="flex flex-wrap gap-3">
+        {lesson.concept_tags?.map((tag: string, i: number) => (
+          <div key={i} className={`px-4 py-1.5 rounded-full border text-[11px] font-bold tracking-wide flex items-center gap-2 
+            ${i % 3 === 0 ? 'bg-pink-soft text-pink border-pink/30' : 
+              i % 3 === 1 ? 'bg-cyan-soft text-cyan border-cyan/30' : 
+              'bg-lime-soft text-lime border-lime/30'}`}>
+            <Sparkles size={12} /> {tag}
+          </div>
+        ))}
+      </div>
+
+      {/* Visual Scene Placeholder */}
+      <div className="card-premium flex flex-col md:flex-row items-center gap-8 p-8 bg-bg-card/50">
+         <div className="w-32 h-32 rounded-3xl bg-bg-surface border border-border-token flex items-center justify-center shrink-0">
+            <Sparkles size={48} className="text-cyan/20" />
+         </div>
+         <div className="space-y-3">
+            <h3 className="text-xl font-bold text-cyan">🏡 গল্পের পটভূমি — Scene Setting</h3>
+            <p className="text-text-secondary leading-relaxed">
+              গল্পটি একটি গ্রামীণ বাংলাদেশে সেট করা হয়েছে। এই অংশে আমরা চরিত্রের পরিচয় এবং তাদের মধ্যকার সম্পর্কের গভীরতা অনুভব করব।
+            </p>
+         </div>
+      </div>
+
+      {/* Section Header */}
+      <div className="flex items-center gap-6 pt-10">
+         <span className="text-4xl font-black text-pink opacity-20">01</span>
+         <h2 className="text-2xl font-bold">Deep Breakdown & Translation</h2>
+         <div className="h-px flex-1 bg-border-token"></div>
+      </div>
+
+      {/* Key Vocab */}
+      {lesson.vocabulary?.length > 0 && (
+        <div className="card-premium border-pink/20 p-8 space-y-6">
+          <div className="flex items-center gap-3">
+             <Languages size={18} className="text-pink" />
+             <h4 className="text-xs font-black uppercase tracking-[0.2em] text-pink">Key Vocabulary</h4>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            {lesson.vocabulary.map((v: any, i: number) => (
+              <div key={i} className="vocab-chip group">
+                <span className="text-sm font-bold text-text-primary group-hover:text-pink transition-colors">{v.word}</span>
+                <span className="text-xs font-bold text-lime mt-1">{v.bangla}</span>
+                <span className="text-[10px] italic text-pink/60 mt-1">{v.ipa}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Content Lines */}
+      <div className="space-y-4">
+        {lesson.lines?.map((line: any, i: number) => (
+          <div key={i} className="line-block">
+            <div className="p-5 md:p-6 space-y-4">
+              <div className="eng-sentence-wrap">
+                <div className="text-xl md:text-2xl font-bold leading-relaxed flex flex-wrap gap-x-2 text-text-primary">
+                  {line.english.split(' ').map((word: string, wi: number) => {
+                    const cleanWord = word.replace(/[.,!?]/g, '');
+                    const match = line.words?.find((w: any) => w.word.toLowerCase() === cleanWord.toLowerCase());
+                    
+                    if (match) {
+                      return (
+                        <span key={wi} className="hw">
+                          {word}
+                          <div className="word-tip">
+                            <div className="text-xs font-black text-cyan uppercase tracking-widest mb-1">{cleanWord}</div>
+                            <div className="text-lg font-bold text-lime mb-1">{match.bangla}</div>
+                            <div className="text-[10px] italic text-pink">{match.ipa}</div>
+                          </div>
+                        </span>
+                      );
+                    }
+                    return <span key={wi}>{word}</span>;
+                  })}
+                </div>
+
+                {/* Full Sentence Translation Overlay */}
+                <div className="sentence-overlay">
+                   <div className="flex items-center gap-2 text-[10px] font-black text-lime uppercase tracking-widest mb-3">
+                      <Info size={12} /> সম্পূর্ণ অর্থ
+                   </div>
+                   <p className="text-lg md:text-xl font-bold text-white leading-relaxed">
+                     {line.bangla}
+                   </p>
+                </div>
+              </div>
+
+              {/* Static Translation Bar */}
+              <div className="trans-bar">
+                 <div className="text-lg mt-0.5">🇧🇩</div>
+                 <p className="text-sm md:text-base text-text-secondary leading-relaxed font-medium">
+                    {line.bangla.split(' ').map((w: string, index: number) => {
+                      // Simple highlighting for important words if needed, or just normal text
+                      return <span key={index}>{w} </span>;
+                    })}
+                 </p>
               </div>
             </div>
           </div>
+        ))}
+      </div>
 
-          <p className="text-xl lg:text-2xl font-light leading-relaxed text-slate-300 border-l-2 border-pink-500 pl-6">
-            {lesson.intro_text}
-          </p>
-        </header>
+      {/* Lesson Footer */}
+      <div className="card-premium flex items-center gap-6 p-8 opacity-80">
+         <div className="w-12 h-12 rounded-2xl bg-bg-surface flex items-center justify-center text-text-muted">
+            <BookOpen size={24} />
+         </div>
+         <p className="text-xs font-medium text-text-muted leading-relaxed">
+           <strong>Note:</strong> The excerpts are selected for educational purposes. 
+           Content is powered by MJ Academy Digital Curriculum v2.0.
+         </p>
+      </div>
 
-        {/* Vocabulary Grid */}
-        {lesson.vocabulary?.length > 0 && (
-          <section className="space-y-8">
-            <h2 className="text-2xl font-bold flex items-center gap-3">
-              <HelpCircle className="text-lime-400"/> Vocabulary <span className="opacity-30 font-normal">({lesson.vocabulary.length} words)</span>
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {lesson.vocabulary.map((v: any, i: number) => (
-                <div key={i} className="glass-card p-5 group hover:border-lime-400/50 transition-all">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="text-xl font-bold group-hover:text-lime-400 transition-colors">{v.word}</span>
-                    <span className="text-[10px] opacity-30 italic">{v.ipa}</span>
-                  </div>
-                  <p className="text-slate-400">{v.bangla}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Lesson Body: Line-by-Line */}
-        <section className="space-y-12">
-          {lesson.lines?.map((line: any, i: number) => (
-            <div key={i} className="space-y-4 group">
-              <div className="text-2xl lg:text-3xl leading-snug flex flex-wrap gap-x-2">
-                {line.english.split(' ').map((word: string, wi: number) => {
-                  const cleanWord = word.replace(/[.,!?]/g, '');
-                  const match = line.words?.find((w: any) => w.word.toLowerCase() === cleanWord.toLowerCase());
-                  
-                  if (match) {
-                    return (
-                      <span key={wi} className="relative cursor-help group/word border-b-2 border-dotted border-cyan-500/50 hover:text-cyan-400 transition-colors">
-                        {word}
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[200px] bg-cyan-950 border border-cyan-500/50 p-2 rounded-lg text-xs shadow-2xl opacity-0 translate-y-2 pointer-events-none group-hover/word:opacity-100 group-hover/word:translate-y-0 transition-all z-10">
-                          <p className="font-bold">{match.bangla}</p>
-                          <p className="opacity-50 italic">{match.ipa}</p>
-                          <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-cyan-500/50"></div>
-                        </div>
-                      </span>
-                    );
-                  }
-                  return <span key={wi}>{word}</span>;
-                })}
-              </div>
-              <p className="text-lg lg:text-xl text-lime-400/80 font-medium opacity-0 group-hover:opacity-100 transition-opacity translate-x-2 group-hover:translate-x-0 transition-transform">
-                {line.bangla}
-              </p>
-              <div className="h-px w-20 bg-white/5 group-hover:w-full transition-all duration-700"></div>
-            </div>
-          ))}
-        </section>
-      </main>
+      {/* Navigation Footer */}
+      <div className="flex justify-between items-center pt-10">
+         <Link href={`/class/${classSlug}/${subjectSlug}`} className="btn-outline-premium flex items-center gap-2">
+            <ArrowLeft size={18} /> Back to Modules
+         </Link>
+         <button className="btn-cyan px-10">
+            Next Lesson →
+         </button>
+      </div>
     </div>
   );
 }

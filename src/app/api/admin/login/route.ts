@@ -4,7 +4,7 @@ import { sessionOptions, SessionData } from '@/lib/session';
 
 export async function POST(request: Request) {
   const { password } = await request.json();
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   if (password === process.env.ADMIN_PASSWORD) {
     session.isAdmin = true;

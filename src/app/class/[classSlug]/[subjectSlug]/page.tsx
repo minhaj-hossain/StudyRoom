@@ -15,12 +15,15 @@ export async function generateStaticParams() {
   })) || [];
 }
 
-export default async function SubjectPage({ params }: { params: { classSlug: string, subjectSlug: string } }) {
+import { Layers, Play } from 'lucide-react';
+
+export default async function SubjectPage({ params }: { params: Promise<{ classSlug: string, subjectSlug: string }> }) {
+  const { classSlug, subjectSlug } = await params;
   const { data: subject } = await supabase
     .from('subjects')
     .select('id, name, classes!inner(id, name)')
-    .eq('slug', params.subjectSlug)
-    .eq('classes.slug', params.classSlug)
+    .eq('slug', subjectSlug)
+    .eq('classes.slug', classSlug)
     .single();
 
   if (!subject) notFound();
@@ -32,47 +35,82 @@ export default async function SubjectPage({ params }: { params: { classSlug: str
     .order('order_num', { ascending: true });
 
   return (
-    <div className="min-h-screen bg-[#0F0F1A] text-white py-20 px-4">
-      <div className="max-w-4xl mx-auto space-y-12">
-        <div className="flex items-center gap-4">
-          <Link href={`/class/${params.classSlug}`} className="text-sm opacity-50 hover:opacity-100">← Back to {subject.classes.name}</Link>
-          <div className="h-px flex-1 bg-white/10"></div>
+    <div className="space-y-12">
+      {/* Breadcrumbs */}
+      <div className="flex items-center gap-4">
+        <Link href={`/class/${classSlug}`} className="text-sm text-text-muted hover:text-cyan transition-colors flex items-center gap-2">
+           <div className="p-1.5 bg-bg-card border border-border-token rounded-lg">←</div> {(subject.classes as any).name}
+        </Link>
+        <div className="h-px flex-1 bg-border-token"></div>
+      </div>
+      
+      {/* Subject Header */}
+      <div className="relative overflow-hidden rounded-[2rem] bg-bg-card border border-border-token p-10">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-pink/10 blur-[80px] rounded-full"></div>
+        <div className="relative z-10 space-y-4">
+          <div className="badge-pink">{(subject.classes as any).name} Core</div>
+          <h1 className="text-4xl lg:text-5xl font-bold text-text-primary">
+            {subject.name} <span className="text-pink">Modules</span>
+          </h1>
+          <p className="text-text-secondary max-w-xl">
+            Complete all units to master the {subject.name} curriculum. 
+            Interactive lessons and line-by-line breakdowns included.
+          </p>
         </div>
-        
-        <h1 className="text-5xl font-bold text-glow-pink">{subject.name} <span className="opacity-50 text-3xl block mt-2">{subject.classes.name}</span></h1>
-        
-        <div className="space-y-10">
-          {units?.map((u) => (
-            <div key={u.id} className="space-y-4">
-              <h2 className="text-2xl font-bold text-[var(--accent)] border-l-4 border-[var(--accent)] pl-4">{u.title}</h2>
-              <div className="grid grid-cols-1 gap-3">
-                {u.lessons?.sort((a: any, b: any) => a.order_num - b.order_num).map((l: any) => {
-                  const isSoon = l.status === 'draft';
-                  return (
-                    <Link 
-                      key={l.id} 
-                      href={isSoon ? '#' : `/class/${params.classSlug}/${params.subjectSlug}/${u.slug}/${l.slug}`}
-                      className={`glass-card p-5 flex items-center justify-between group ${isSoon ? 'opacity-50 cursor-not-allowed grayscale' : 'hover:border-cyan-500 hover:bg-cyan-500/5'}`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-xs opacity-50">
-                          {l.order_num}
-                        </div>
-                        <span className="font-medium">{l.title}</span>
-                      </div>
-                      {isSoon ? (
-                        <span className="text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">Soon</span>
-                      ) : (
-                        <span className="text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity">Read Lesson →</span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
+      </div>
+      
+      {/* Units List */}
+      <div className="space-y-12">
+        {units?.map((u) => (
+          <div key={u.id} className="space-y-6">
+            <div className="flex items-center gap-4">
+               <div className="w-10 h-10 bg-bg-card border border-border-token rounded-xl flex items-center justify-center text-pink">
+                  <Layers size={20} />
+               </div>
+               <h2 className="text-xl font-bold text-text-primary uppercase tracking-tight">{u.title}</h2>
+               <div className="h-px flex-1 bg-border-token/50"></div>
             </div>
-          ))}
-          {units?.length === 0 && <p className="opacity-50 italic text-center py-20">New units arriving soon.</p>}
-        </div>
+
+            <div className="grid grid-cols-1 gap-4">
+              {u.lessons?.sort((a: any, b: any) => a.order_num - b.order_num).map((l: any) => {
+                const isSoon = l.status === 'draft';
+                return (
+                  <Link 
+                    key={l.id} 
+                    href={isSoon ? '#' : `/class/${classSlug}/${subjectSlug}/${u.slug}/${l.slug}`}
+                    className={`card-premium group flex items-center justify-between p-5 ${isSoon ? 'opacity-40 grayscale cursor-not-allowed border-dashed' : 'hover:border-cyan/30'}`}
+                  >
+                    <div className="flex items-center gap-5">
+                      <div className="w-10 h-10 bg-bg-surface border border-border-token rounded-xl flex items-center justify-center text-text-secondary group-hover:text-cyan transition-colors">
+                        {isSoon ? <div className="w-2 h-2 rounded-full bg-text-muted" /> : <Play size={16} fill="currentColor" />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-text-primary group-hover:text-cyan transition-colors">{l.title}</p>
+                        <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-0.5">Lesson {l.order_num}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      {isSoon ? (
+                        <div className="badge-pink">Coming Soon</div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-bg-surface border border-border-token flex items-center justify-center text-text-muted group-hover:bg-cyan group-hover:text-black group-hover:border-cyan transition-all">
+                          →
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        
+        {units?.length === 0 && (
+          <div className="py-20 text-center card-premium opacity-50 italic">
+            Preparing academic modules for this subject...
+          </div>
+        )}
       </div>
     </div>
   );
